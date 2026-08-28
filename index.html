@@ -1,0 +1,123 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INICS MÉXICO · ERP auxiliar / 보조 ERP</title>
+<script src="config.js"></script>
+<style>
+:root{--ink:#151A21;--paper:#EEF1F5;--card:#FFF;--line:#DCE1E8;--line2:#EDF0F4;--text:#1A2029;
+  --muted:#6B7683;--seal:#C8102E;--ok:#0B7A54;--info:#1B4FD8}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--paper);color:var(--text);font-size:13px;line-height:1.55;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  -webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.01em}
+button{font:inherit;cursor:pointer;color:inherit}
+.btn{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px;font-size:12.5px;font-weight:550}
+.btn:hover{border-color:#B9C2CD;background:#FAFBFC}
+.btn.p{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.gh{border-color:transparent;background:none;color:var(--muted)}
+.small{font-size:11.5px;color:var(--muted)}
+.spacer{flex:1}
+
+.home{min-height:100vh;background:linear-gradient(180deg,#151A21 0 252px,var(--paper) 252px)}
+.wrap{max-width:1120px;margin:0 auto;padding:34px 22px 60px}
+.hhead{color:#fff;margin-bottom:26px}
+.hhead .k{font-size:9.5px;letter-spacing:.24em;color:#8B96A2;text-transform:uppercase}
+.hhead h1{font-size:27px;margin-top:8px}
+.hhead .sub{color:#9FAAB6;font-size:12.5px;margin-top:5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:16px}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;
+  gap:9px;text-align:left;min-height:186px;box-shadow:0 1px 2px rgba(20,26,34,.05);transition:.14s}
+.mcard:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(20,26,34,.10);border-color:#C3CCD6}
+.mcard .ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:800;color:#fff;background:var(--ink)}
+.mcard h3{font-size:14.5px}
+.mcard .ko{font-size:11.5px;color:var(--muted)}
+.mcard p{margin:0;font-size:12px;color:var(--muted)}
+.mcard .stat{margin-top:auto;display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);
+  border-top:1px solid var(--line2);padding-top:9px;width:100%}
+.mcard .stat b{color:var(--text)}
+.mcard.soon{opacity:.55;cursor:default}
+.mcard.soon:hover{transform:none;box-shadow:none;border-color:var(--line)}
+.mcard.man .ic{background:var(--seal)}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
+  padding:10px 18px;border-radius:8px;font-size:12.5px;z-index:60}
+
+</style>
+
+<div id="root"></div>
+
+<script>
+const CFG=window.INICS||{};
+const ORG=CFG.ORG||'INICS MÉXICO';
+const KEY='pcr:db:v2', APP='price-change.html';
+const FB=CFG.FB_URL?CFG.FB_URL.replace(/\/$/,'')+'/'+((CFG.PATHS||{}).priceChange||'price-change'):'';
+let counts=null;
+
+async function boot(){
+  try{let raw=null;
+    if(FB){const rr=await fetch(FB+'.json');const jj=await rr.json();
+      raw=jj?(typeof jj==='string'?jj:JSON.stringify(jj)):null;}
+    else if(window.storage){const r=await window.storage.get(KEY,true);raw=r&&r.value;}
+    else raw=localStorage.getItem(KEY);
+    if(raw){const db=JSON.parse(raw);
+      const docs=db.docs||[];
+      const appr=docs.filter(d=>d.status==='APPROVED');
+      const items=[];appr.forEach(d=>d.items.forEach(i=>items.push(i)));
+      const dlt=i=>(parseFloat(i.newBuy)||0)-(parseFloat(i.oldBuy)||0);
+      counts={
+        apr:docs.filter(d=>d.status==='PENDING_DIR'||d.status==='PENDING_CEO').length,
+        erp:items.filter(i=>!i.erpDone).length,
+        dec:items.filter(i=>dlt(i)>0&&i.sDecision==='PENDING').length};}
+  }catch(e){counts=null;}
+  home();
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;
+  document.body.appendChild(d);setTimeout(()=>d.remove(),2400);}
+
+function home(){
+  const stat=counts?`<span>Por aprobar <b>${counts.apr}</b></span><span>ERP <b>${counts.erp}</b></span>
+      <span>Sin decidir <b>${counts.dec}</b></span>`
+    :`<span>Abrir módulo · 모듈 열기</span>`;
+  document.getElementById('root').innerHTML=`<div class="home"><div class="wrap">
+    <div class="hhead"><div class="k">${esc(ORG)}</div>
+      <h1>ERP auxiliar / 보조 ERP</h1>
+      <div class="sub">Seleccione el módulo · 사용할 모듈을 선택하세요</div></div>
+    <div class="cards">
+      <button class="mcard" onclick="location.href='${APP}'"><div class="ic">₩</div>
+        <div><h3>Cambio de Precio</h3><div class="ko">가격 변동 결재</div></div>
+        <p>Solicitud de cambio de precio de compra, aprobación del Director y CEO, actualización en ERP
+          y traslado del precio al cliente.<br><span class="ko">구매단가 기안 → Director · CEO 결재 → ERP 반영 → 고객 판가 인상</span></p>
+        <div class="stat">${stat}</div></button>
+
+      <button class="mcard man" onclick="location.href=APP+'#manual'"><div class="ic">?</div>
+        <div><h3>Manual de usuario</h3><div class="ko">사용 설명서</div></div>
+        <p>Guía por pantalla, flujo de aprobación y fórmulas. Descargable en PDF o HTML.
+          <br><span class="ko">화면별 사용법 · 결재 순서 · 계산식. PDF · HTML 저장 가능</span></p>
+        <div class="stat"><span>Español · 한국어</span></div></button>
+
+      <div class="mcard soon"><div class="ic" style="background:#8C97A4">□</div>
+        <div><h3>Inventario</h3><div class="ko">재고</div></div>
+        <p>Existencias por almacén y movimientos de entrada/salida.
+          <br><span class="ko">창고별 재고 및 입출고</span></p>
+        <div class="stat"><span>En preparación · 준비중</span></div></div>
+
+      <div class="mcard soon"><div class="ic" style="background:#8C97A4">$</div>
+        <div><h3>Cotizaciones</h3><div class="ko">견적</div></div>
+        <p>Cotizaciones a cliente con margen y control de versiones.
+          <br><span class="ko">고객 견적 · 마진 · 버전 관리</span></p>
+        <div class="stat"><span>En preparación · 준비중</span></div></div>
+
+      <div class="mcard soon"><div class="ic" style="background:#8C97A4">%</div>
+        <div><h3>Reportes / FX</h3><div class="ko">리포트 · 환율</div></div>
+        <p>Reporte consolidado USD · MXN · KRW · VND.
+          <br><span class="ko">다국가 통화 통합 보고</span></p>
+        <div class="stat"><span>En preparación · 준비중</span></div></div>
+    </div>
+    <p class="small" style="margin-top:22px">ERP auxiliar — no sustituye al ERP principal. · 보조 ERP이며 주 ERP를 대체하지 않습니다.</p>
+  </div></div>`;
+}
+
+boot();
+</script>
